@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Expense Tracker</title>
+
+    <!-- Bootstrap CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+</head>
+<body class="bg-light">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-9">
+
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white text-center">
+                    <h3>Expense Tracker</h3>
+                </div>
+
+                <div class="card-body">
+
+                    <!-- Expense Form -->
+                    <form id="expenseForm" class="row g-3 mb-4">
+                        <input type="hidden" id="editId">
+
+                        <div class="col-md-4">
+                            <input type="text" id="title" class="form-control" placeholder="Expense Title" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <input type="number" id="amount" class="form-control" placeholder="Amount" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <input type="date" id="date" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-success" id="submitBtn">Add</button>
+                        </div>
+                    </form>
+
+                    <!-- Expense Table -->
+                    <table class="table table-bordered table-striped">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Title</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                                <th width="160">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenseList">
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+<script>
+    const form = document.getElementById("expenseForm");
+    const expenseList = document.getElementById("expenseList");
+    const submitBtn = document.getElementById("submitBtn");
+
+    const titleInput = document.getElementById("title");
+    const amountInput = document.getElementById("amount");
+    const dateInput = document.getElementById("date");
+    const editIdInput = document.getElementById("editId");
+
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+
+    // Render on load
+    renderExpenses();
+
+    form.addEventListener("submit", function(e) {
+        e.preventDefault();
+
+        const title = titleInput.value;
+        const amount = amountInput.value;
+        const date = dateInput.value;
+        const editId = editIdInput.value;
+
+        if (editId) {
+            // Update existing expense
+            expenses = expenses.map(exp => {
+                if (exp.id == editId) {
+                    return { id: exp.id, title, amount, date };
+                }
+                return exp;
+            });
+
+            editIdInput.value = "";
+            submitBtn.innerText = "Add";
+        } else {
+            // Add new expense
+            const expense = {
+                id: Date.now(),
+                title,
+                amount,
+                date
+            };
+            expenses.push(expense);
+        }
+
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        renderExpenses();
+        form.reset();
+    });
+
+    function renderExpenses() {
+        expenseList.innerHTML = "";
+        expenses.forEach(exp => {
+            const tr = document.createElement("tr");
+
+            tr.innerHTML = `
+                <td>${exp.title}</td>
+                <td>₹${exp.amount}</td>
+                <td>${exp.date}</td>
+                <td>
+                    <button class="btn btn-warning btn-sm me-1" onclick="editExpense(${exp.id})">Edit</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteExpense(${exp.id})">Delete</button>
+                </td>
+            `;
+
+            expenseList.appendChild(tr);
+        });
+    }
+
+    function deleteExpense(id) {
+        expenses = expenses.filter(exp => exp.id !== id);
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        renderExpenses();
+    }
+
+    function editExpense(id) {
+        const expense = expenses.find(exp => exp.id === id);
+
+        titleInput.value = expense.title;
+        amountInput.value = expense.amount;
+        dateInput.value = expense.date;
+        editIdInput.value = expense.id;
+
+        submitBtn.innerText = "Update";
+        titleInput.focus();
+    }
+
+</script>
+
+</body>
+</html>
